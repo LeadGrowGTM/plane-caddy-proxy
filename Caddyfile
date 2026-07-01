@@ -42,17 +42,15 @@
 		}
 	}
 
-	# API endpoints
+	# API endpoints — do NOT rewrite Host. Django needs the real Host (plane.leadgrow.ai)
+	# to build correct CSRF origins and Minio presigned upload/download URLs
+	# (storage.py signs request.get_host()). Rewriting it broke both.
 	handle /api/* {
-		reverse_proxy {$API_ENDPOINT} {
-			header_up Host {upstream_hostport}
-		}
+		reverse_proxy {$API_ENDPOINT}
 	}
 
 	handle /auth/* {
-		reverse_proxy {$API_ENDPOINT} {
-			header_up Host {upstream_hostport}
-		}
+		reverse_proxy {$API_ENDPOINT}
 	}
 
 	# Spaces (Plane Spaces backend)
@@ -69,10 +67,9 @@
 		}
 	}
 
-	# Attachments, uploads (Minio or S3)
-	handle /{$BUCKET_NAME}/* {
-		reverse_proxy {$BUCKET_ENDPOINT} {
-			header_up Host {upstream_hostport}
-		}
+	# Attachments, uploads (Minio or S3) — match bare /uploads too (presigned POST posts
+	# to the bucket root) and preserve Host so Minio presigned-GET signatures validate.
+	handle /{$BUCKET_NAME}* {
+		reverse_proxy {$BUCKET_ENDPOINT}
 	}
 }
