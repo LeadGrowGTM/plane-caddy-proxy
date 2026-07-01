@@ -25,6 +25,16 @@
 		header_up Host {upstream_hostport}
 	}
 
+	# Bare /god-mode and /spaces have no trailing slash, so the admin/spaces SPA's
+	# relative asset URLs resolve to root (the web app) and break with React errors.
+	# Redirect the exact paths to their slash form so the correct app loads.
+	handle /god-mode {
+		redir * /god-mode/ permanent
+	}
+	handle /spaces {
+		redir * /spaces/ permanent
+	}
+
 	# Admin console (Plane Admin Panel)
 	handle /god-mode/* {
 		reverse_proxy {$ADMIN_ENDPOINT} {
